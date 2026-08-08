@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Amul SaaS Dev — Ops Console</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AmulSaaSDev">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FFFFFF; --surface:#F5F5F5; --surface-2:#ECECEC; --border:#DCDCDC;
+    --text:#0A0A0A; --text-soft:#5A5A5A; --text-faint:#9A9A9A;
+    --btn-bg:#0A0A0A; --btn-text:#FFFFFF;
+    --overlay: rgba(10,10,10,0.55);
+    --radius:2px;
+    --danger:#0A0A0A;
+  }
+  html[data-theme="dark"]{
+    --bg:#0A0A0A; --surface:#141414; --surface-2:#1C1C1C; --border:#2C2C2C;
+    --text:#F2F2F2; --text-soft:#A3A3A3; --text-faint:#6E6E6E;
+    --btn-bg:#F2F2F2; --btn-text:#0A0A0A;
+    --overlay: rgba(0,0,0,0.7);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter', -apple-system, sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    background-image: radial-gradient(var(--border) 1px, transparent 1px);
+    background-size: 22px 22px;
+    background-attachment:fixed;
+    transition: background-color .2s ease, color .2s ease;
+  }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+  .icon{ width:18px; height:18px; display:block; flex-shrink:0; }
+
+  /* ===== Shell ===== */
+  #app{ display:flex; min-height:100vh; }
+
+  .sidebar{
+    width:212px; flex-shrink:0;
+    background:var(--surface);
+    border-right:1px solid var(--border);
+    display:flex; flex-direction:column;
+    position:sticky; top:0; height:100vh;
+  }
+  .brand{ padding:22px 18px 16px; border-bottom:1px solid var(--border); }
+  .brand-mark{ font-family:'JetBrains Mono',monospace; font-weight:700; font-size:15px; letter-spacing:0.5px; display:flex; align-items:center; gap:2px; }
+  .caret{ display:inline-block; width:8px; height:15px; background:var(--text); animation: blink 1.1s steps(1) infinite; margin-left:2px; }
+  @keyframes blink{ 50%{ opacity:0; } }
+  .tagline{
+    font-size:11px; color:var(--text-faint); margin-top:6px;
+    background:transparent; border:none; outline:none; width:100%;
+    font-family:'Inter',sans-serif; padding:0;
+  }
+  .tagline:focus{ color:var(--text-soft); }
+
+  nav.tabs{ flex:1; padding:10px 8px; display:flex; flex-direction:column; gap:2px; overflow-y:auto; }
+  .tab-btn{
+    display:flex; align-items:center; gap:10px;
+    background:transparent; border:none; text-align:left;
+    color:var(--text-soft); padding:9px 10px; border-radius:var(--radius);
+    font-family:'JetBrains Mono',monospace; font-size:11.5px; letter-spacing:0.6px;
+    cursor:pointer; text-transform:uppercase;
+  }
+  .tab-btn:hover{ background:var(--surface-2); color:var(--text); }
+  .tab-btn.active{ background:var(--text); color:var(--bg); }
+  .tab-btn.active .icon{ color:var(--bg); }
+
+  .sidebar-foot{ padding:12px; border-top:1px solid var(--border); }
+  .theme-toggle{
+    display:flex; align-items:center; justify-content:center; gap:8px; width:100%;
+    background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+    padding:9px; border-radius:var(--radius); cursor:pointer; font-size:11.5px;
+    font-family:'JetBrains Mono',monospace; letter-spacing:0.5px; text-transform:uppercase;
+  }
+  .theme-toggle:hover{ border-color:var(--text-faint); }
+
+  /* ===== Main ===== */
+  main.content{ flex:1; min-width:0; padding:28px 32px 100px; max-width:1040px; }
+  .mobile-header{ display:none; }
+
+  h2.section-title{
+    font-family:'JetBrains Mono',monospace; font-size:18px; font-weight:700;
+    margin:0 0 4px; letter-spacing:0.3px; text-transform:uppercase;
+    display:flex; align-items:center; gap:10px;
+  }
+  .section-title .n{ color:var(--text-faint); font-size:12px; font-weight:500; text-transform:none; }
+  .section-sub{ color:var(--text-faint); font-size:13px; margin-bottom:22px; }
+
+  .stat-row{ display:flex; gap:12px; margin-bottom:26px; flex-wrap:wrap; }
+  .stat-card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:14px 16px; min-width:140px; flex:1;
+  }
+  .stat-card .label{ font-size:10.5px; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-faint); margin-bottom:8px; font-family:'JetBrains Mono',monospace;}
+  .stat-card .value{ font-family:'JetBrains Mono',monospace; font-size:22px; font-weight:700; }
+
+  .two-col{ display:grid; grid-template-columns: 1.3fr 1fr; gap:18px; align-items:start; }
+  @media (max-width: 860px){ .two-col{ grid-template-columns:1fr; } }
+
+  .box{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px 18px; margin-bottom:18px;
+  }
+  .box h3{ font-family:'JetBrains Mono',monospace; font-size:12px; text-transform:uppercase; letter-spacing:0.6px; margin:0 0 12px; color:var(--text-soft); }
+
+  .form-row{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; align-items:flex-end; }
+  .field{ display:flex; flex-direction:column; gap:4px; flex:1; min-width:140px; }
+  .field label{ font-size:10.5px; text-transform:uppercase; letter-spacing:0.6px; color:var(--text-faint); font-family:'JetBrains Mono',monospace;}
+  input, select, textarea{
+    font-family:'Inter', sans-serif; font-size:14px; padding:9px 10px;
+    border:1px solid var(--border); border-radius:var(--radius);
+    background:var(--bg); color:var(--text); outline:none; width:100%;
+  }
+  input:focus, select:focus, textarea:focus{ border-color:var(--text-faint); }
+  textarea{ resize:vertical; min-height:70px; }
+  input[type=checkbox]{ width:16px; height:16px; accent-color:var(--text); }
+
+  .btn{
+    display:inline-flex; align-items:center; gap:6px; justify-content:center;
+    font-family:'JetBrains Mono',monospace; font-weight:600; font-size:12px;
+    padding:10px 16px; border-radius:var(--radius); border:1px solid var(--btn-bg);
+    background:var(--btn-bg); color:var(--btn-text); cursor:pointer;
+    letter-spacing:0.4px; white-space:nowrap; text-transform:uppercase;
+  }
+  .btn:hover{ opacity:0.85; }
+  .btn.ghost{ background:transparent; color:var(--text); border:1px solid var(--border); }
+  .btn.ghost:hover{ border-color:var(--text-faint); opacity:1; }
+  .btn.small{ padding:6px 10px; font-size:10.5px; }
+  .btn:disabled{ opacity:0.4; cursor:not-allowed; }
+
+  .task-item, .ledger-row, .journal-entry{ border-bottom:1px solid var(--border); padding:10px 2px; }
+  .task-item{ display:flex; align-items:flex-start; gap:12px; }
+  .task-item .t-body{ flex:1; }
+  .task-item .t-title{ font-weight:600; font-size:14px; }
+  .task-item.done .t-title{ text-decoration:line-through; color:var(--text-faint); }
+  .t-meta{ font-size:11.5px; color:var(--text-faint); margin-top:3px; display:flex; gap:8px; flex-wrap:wrap; font-family:'JetBrains Mono',monospace; }
+  .pill{ display:inline-block; font-size:10px; padding:2px 7px; border-radius:10px; text-transform:uppercase; letter-spacing:0.4px; border:1px solid var(--border); }
+  .pill.high{ border-color:var(--text); font-weight:700; }
+
+  table.ledger-table{ width:100%; border-collapse:collapse; font-size:13px; }
+  table.ledger-table th{
+    text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:0.6px;
+    color:var(--text-faint); border-bottom:1.5px solid var(--text); padding:6px 8px;
+    font-family:'JetBrains Mono',monospace;
+  }
+  table.ledger-table td{ padding:8px; border-bottom:1px solid var(--border); vertical-align:top; }
+  table.ledger-table td.amt{ font-family:'JetBrains Mono',monospace; text-align:right; white-space:nowrap; font-weight:600; }
+  .dot{ display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:6px; }
+  .dot.income{ background:var(--text); }
+  .dot.expense{ background:transparent; border:1.4px solid var(--text-faint); }
+  table.ledger-table tr.total-row td{ border-top:1.5px solid var(--text); border-bottom:none; font-weight:700; padding-top:10px; font-family:'JetBrains Mono',monospace; }
+
+  .journal-entry .j-head{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap;}
+  .journal-entry .j-title{ font-weight:600; font-size:15px; }
+  .journal-entry .j-date{ font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text-faint); white-space:nowrap; }
+  .journal-entry .j-content{ margin-top:6px; font-size:13.5px; color:var(--text-soft); white-space:pre-wrap; line-height:1.55; }
+  .row-actions{ display:flex; gap:6px; margin-top:8px; }
+
+  .empty{ color:var(--text-faint); font-style:italic; font-size:13px; padding:16px 4px; }
+
+  /* Gallery */
+  .gallery-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(120px,1fr)); gap:10px; }
+  .gallery-tile{ position:relative; aspect-ratio:1; border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; cursor:pointer; background:var(--surface-2); }
+  .gallery-tile img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .gallery-tile .cap{ position:absolute; bottom:0; left:0; right:0; background:linear-gradient(transparent, rgba(0,0,0,0.75)); color:#fff; font-size:10px; padding:12px 6px 5px; }
+
+  /* Alarms */
+  .alarm-item{ display:flex; align-items:center; justify-content:space-between; gap:10px; border-bottom:1px solid var(--border); padding:10px 2px; }
+  .alarm-item .a-label{ font-weight:600; font-size:14px; }
+  .alarm-item .a-meta{ font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--text-faint); margin-top:2px; }
+
+  /* Export */
+  .export-panel{ max-width:520px; }
+  .export-panel p{ color:var(--text-soft); font-size:14px; line-height:1.6; }
+  .export-checks{ display:flex; flex-direction:column; gap:8px; margin:16px 0; }
+  .export-checks label{ display:flex; align-items:center; gap:8px; font-size:14px; }
+
+  #toast{
+    position:fixed; bottom:20px; right:24px; background:var(--text); color:var(--bg);
+    padding:10px 16px; border-radius:var(--radius); font-size:12.5px; opacity:0; pointer-events:none;
+    transition: opacity .25s ease, transform .25s ease; transform: translateY(6px); z-index:80;
+    font-family:'JetBrains Mono',monospace;
+  }
+  #toast.show{ opacity:1; transform:translateY(0); }
+
+  /* Modals */
+  .modal-overlay{
+    position:fixed; inset:0; background:var(--overlay); display:none;
+    align-items:center; justify-content:center; z-index:100; padding:20px;
+  }
+  .modal-overlay.show{ display:flex; }
+  .modal{
+    background:var(--bg); border:1px solid var(--border); border-radius:var(--radius);
+    max-width:420px; width:100%; padding:20px; position:relative;
+  }
+  .modal img{ width:100%; border-radius:var(--radius); margin-bottom:10px; display:block; }
+  .modal .modal-close{ position:absolute; top:10px; right:10px; background:transparent; border:none; color:var(--text-faint); cursor:pointer; }
+
+  .alarm-modal{ text-align:center; border:2px solid var(--text); }
+  .alarm-modal .bell-wrap{ display:flex; justify-content:center; margin-bottom:10px; }
+  .alarm-modal .bell-wrap .icon{ width:34px; height:34px; }
+  .alarm-modal h3{ font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); margin:0 0 6px; }
+  .alarm-modal .a-title{ font-size:19px; font-weight:700; margin-bottom:18px; }
+  .alarm-modal .modal-actions{ display:flex; gap:8px; justify-content:center; }
+
+  /* Bottom nav (mobile) */
+  .bottom-nav{ display:none; }
+
+  @media (max-width: 780px){
+    .sidebar{ display:none; }
+    .mobile-header{
+      display:flex; align-items:center; justify-content:space-between;
+      padding:14px 16px; border-bottom:1px solid var(--border); background:var(--surface);
+      position:sticky; top:0; z-index:20;
+    }
+    main.content{ padding:18px 14px 90px; }
+    .bottom-nav{
+      display:flex; position:fixed; bottom:0; left:0; right:0; z-index:30;
+      background:var(--surface); border-top:1px solid var(--border);
+      overflow-x:auto; padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+      gap:2px;
+    }
+    .bn-btn{
+      flex:1 0 auto; min-width:58px; display:flex; flex-direction:column; align-items:center; gap:3px;
+      background:transparent; border:none; color:var(--text-faint); padding:6px 4px; cursor:pointer;
+      font-family:'JetBrains Mono',monospace; font-size:8.5px; letter-spacing:0.3px; text-transform:uppercase;
+      border-radius:var(--radius);
+    }
+    .bn-btn.active{ color:var(--text); }
+    .bn-btn.active .icon{ color:var(--text); }
+    .form-row{ flex-direction:column; }
+    .field{ min-width:100%; }
+    .stat-row{ flex-direction:column; }
+  }
+
+  @media print{
+    body *{ visibility:hidden; }
+    #print-report, #print-report *{ visibility:visible; }
+    #print-report{ display:block !important; position:absolute; top:0; left:0; width:100%; padding:20px 30px; background:#fff; color:#111; }
+    #print-report h1{ font-family:'JetBrains Mono',monospace; font-size:24px; margin-bottom:2px; }
+    #print-report .p-sub{ color:#555; font-size:12px; margin-bottom:18px; font-family:'JetBrains Mono',monospace;}
+    #print-report h2{ font-family:'JetBrains Mono',monospace; font-size:15px; border-bottom:1.5px solid #111; padding-bottom:4px; margin-top:24px; text-transform:uppercase; }
+    #print-report table{ width:100%; border-collapse:collapse; font-size:12px; margin-top:8px; }
+    #print-report th{ text-align:left; border-bottom:1px solid #111; padding:5px 6px; font-size:10px; text-transform:uppercase; }
+    #print-report td{ padding:5px 6px; border-bottom:1px solid #ddd; }
+    #print-report td.amt{ text-align:right; font-family:'JetBrains Mono',monospace; }
+    #print-report .p-task{ padding:4px 0; border-bottom:1px solid #eee; font-size:12px; }
+    #print-report .p-journal{ padding:8px 0; border-bottom:1px solid #eee; }
+    #print-report .p-journal h3{ margin:0 0 2px; font-size:13px; }
+    #print-report .p-journal .p-jdate{ font-size:10px; color:#666; }
+    #print-report .p-journal p{ font-size:11.5px; margin:4px 0 0; white-space:pre-wrap; }
+    #print-report .totals td{ font-weight:700; border-top:1.5px solid #111; border-bottom:none; }
+    #print-report .p-gallery{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px; }
+    #print-report .p-gallery img{ width:100%; border:1px solid #ccc; }
+    #print-report .p-gallery .cap{ font-size:9.5px; color:#555; margin-top:2px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">AMUL_SAAS_DEV<span class="caret"></span></div>
+      <input id="tagline" class="tagline mono" value="internal ops console" spellcheck="false">
+    </div>
+    <nav class="tabs" id="sideTabs"></nav>
+    <div class="sidebar-foot">
+      <button class="theme-toggle" id="themeToggle"></button>
+    </div>
+  </aside>
+
+  <div style="flex:1; min-width:0; display:flex; flex-direction:column;">
+    <div class="mobile-header">
+      <div class="brand-mark" style="font-size:13px;">AMUL_SAAS_DEV<span class="caret"></span></div>
+      <button class="theme-toggle" id="themeToggleMobile" style="width:auto; padding:7px 10px;"></button>
+    </div>
+    <main class="content">
+      <div id="view"></div>
+    </main>
+  </div>
+</div>
+
+<nav class="bottom-nav" id="bottomNav"></nav>
+
+<div id="toast"></div>
+<div id="print-report"></div>
+
+<!-- Lightbox modal -->
+<div class="modal-overlay" id="lightbox">
+  <div class="modal" id="lightboxModal">
+    <button class="modal-close" id="lightboxClose">✕</button>
+  </div>
+</div>
+
+<!-- Alarm popup modal -->
+<div class="modal-overlay" id="alarmModal">
+  <div class="modal alarm-modal" id="alarmModalBody"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const ICONS = {
+    dashboard:'<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/>',
+    tasks:'<line x1="4" y1="6" x2="7" y2="6"/><line x1="9" y1="6" x2="21" y2="6"/><line x1="4" y1="12" x2="7" y2="12"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="4" y1="18" x2="7" y2="18"/><line x1="9" y1="18" x2="21" y2="18"/>',
+    ledger:'<circle cx="12" cy="12" r="9"/><line x1="12" y1="6" x2="12" y2="18"/><path d="M15 9c0-1.2-1.4-2-3-2s-3 .9-3 2 1.2 1.6 3 2 3 .9 3 2.1-1.4 1.9-3 1.9-3-.6-3-1.9"/>',
+    journal:'<path d="M4 5c2-1 5-1 8 0v14c-3-1-6-1-8 0z"/><path d="M20 5c-2-1-5-1-8 0v14c3-1 6-1 8 0z"/>',
+    gallery:'<rect x="3" y="4" width="18" height="15" rx="1.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 16l5-5 4 4 3-3 5 5"/>',
+    alarms:'<path d="M6 10a6 6 0 0 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+    export:'<path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M4 19h16"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
+    moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+    plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    trash:'<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>',
+    upload:'<path d="M12 16V5"/><path d="M8 9l4-4 4 4"/><path d="M4 19h16"/>'
+  };
+  function icon(name, size=18){
+    return `<svg class="icon" style="width:${size}px;height:${size}px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]||''}</svg>`;
+  }
+
+  const TABS = [
+    {id:'dashboard', label:'Dashboard'},
+    {id:'tasks', label:'Tasks'},
+    {id:'ledger', label:'Ledger'},
+    {id:'journal', label:'Build Log'},
+    {id:'gallery', label:'Gallery'},
+    {id:'alarms', label:'Alarms'},
+    {id:'export', label:'Export'},
+  ];
+
+  let state = {
+    tagline:'internal ops console',
+    theme:'dark',
+    notificationsEnabled:false,
+    tasks:[], ledger:[], journal:[],
+    galleryIndex:[], galleryImages:{},
+    alarms:[]
+  };
+  let activeTab = 'dashboard';
+  let alarmQueue = [];
+
+  const $ = (sel, el=document) => el.querySelector(sel);
+  const $$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function todayISO(){ return new Date().toISOString().slice(0,10); }
+  function nowHM(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+  function fmtDate(iso){ if(!iso) return '—'; const d=new Date(iso+'T00:00:00'); return d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}); }
+  function fmtMoney(n){ const v=Number(n)||0; return '$'+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function escapeHtml(str){ return String(str).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function toast(msg){
+    const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+    clearTimeout(toast._h); toast._h=setTimeout(()=>t.classList.remove('show'),2200);
+  }
+
+  /* ---------------- Persistence (permanent app storage, not localStorage) ---------------- */
+  async function saveKey(key, value){
+    try{ await window.storage.set(key, JSON.stringify(value), false); }
+    catch(e){ console.error('save failed', key, e); toast('Save failed — storage unavailable'); }
+  }
+  async function loadKey(key, fallback){
+    try{ const res = await window.storage.get(key, false); return (res && res.value) ? JSON.parse(res.value) : fallback; }
+    catch(e){ return fallback; }
+  }
+  async function loadAll(){
+    const settings = await loadKey('amul-settings', {tagline:'internal ops console', theme:'dark', notificationsEnabled:false});
+    state.tagline = settings.tagline || 'internal ops console';
+    state.theme = settings.theme || 'dark';
+    state.notificationsEnabled = !!settings.notificationsEnabled;
+    state.tasks = await loadKey('amul-tasks', []);
+    state.ledger = await loadKey('amul-ledger', []);
+    state.journal = await loadKey('amul-journal', []);
+    state.alarms = await loadKey('amul-alarms', []);
+    state.galleryIndex = await loadKey('amul-gallery-index', []);
+    for(const g of state.galleryIndex){
+      const img = await loadKey('amul-gallery-img-'+g.id, null);
+      if(img) state.galleryImages[g.id] = img;
+    }
+    $('#tagline').value = state.tagline;
+    applyTheme(state.theme, false);
+  }
+  async function saveSettings(){
+    await saveKey('amul-settings', {tagline:state.tagline, theme:state.theme, notificationsEnabled:state.notificationsEnabled});
+  }
+
+  /* ---------------- Theme ---------------- */
+  function applyTheme(mode, persist=true){
+    state.theme = mode;
+    document.documentElement.setAttribute('data-theme', mode);
+    const label = mode==='dark' ? icon('sun',15)+' Light' : icon('moon',15)+' Dark';
+    $('#themeToggle').innerHTML = label;
+    $('#themeToggleMobile').innerHTML = mode==='dark' ? icon('sun',15) : icon('moon',15);
+    if(persist) saveSettings();
+  }
+  function toggleTheme(){ applyTheme(state.theme==='dark' ? 'light' : 'dark'); }
+
+  /* ---------------- Nav ---------------- */
+  function buildNav(){
+    $('#sideTabs').innerHTML = TABS.map(t=>`
+      <button class="tab-btn" data-tab="${t.id}">${icon(t.id)}<span>${t.label}</span></button>
+    `).join('');
+    $('#bottomNav').innerHTML = TABS.map(t=>`
+      <button class="bn-btn" data-tab="${t.id}">${icon(t.id,20)}<span>${t.label}</span></button>
+    `).join('');
+    $$('.tab-btn, .bn-btn').forEach(b=> b.addEventListener('click', ()=> setTab(b.dataset.tab)) );
+  }
+  function setTab(tab){
+    activeTab = tab;
+    $$('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+    $$('.bn-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+    render();
+    window.scrollTo({top:0, behavior:'instant'});
+  }
+
+  /* ---------------- Render router ---------------- */
+  function render(){
+    const view = $('#view');
+    if(activeTab==='dashboard') view.innerHTML = renderDashboard();
+    else if(activeTab==='tasks') view.innerHTML = renderTasks();
+    else if(activeTab==='ledger') view.innerHTML = renderLedger();
+    else if(activeTab==='journal') view.innerHTML = renderJournal();
+    else if(activeTab==='gallery') view.innerHTML = renderGallery();
+    else if(activeTab==='alarms') view.innerHTML = renderAlarms();
+    else if(activeTab==='export') view.innerHTML = renderExport();
+    bindViewEvents();
+  }
+
+  /* ---------------- Dashboard ---------------- */
+  function renderDashboard(){
+    const openTasks = state.tasks.filter(t=>!t.done);
+    const income = state.ledger.filter(l=>l.type==='income').reduce((s,l)=>s+Number(l.amount),0);
+    const expense = state.ledger.filter(l=>l.type==='expense').reduce((s,l)=>s+Number(l.amount),0);
+    const balance = income-expense;
+    const recentLog = [...state.journal].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
+    const upcomingTasks = [...openTasks].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')).slice(0,5);
+    const activeAlarms = state.alarms.filter(a=>a.enabled!==false).slice(0,4);
+    const recentImgs = [...state.galleryIndex].sort((a,b)=>b.addedAt.localeCompare(a.addedAt)).slice(0,4);
+
+    return `
+      <h2 class="section-title">${icon('dashboard')} Dashboard</h2>
+      <div class="section-sub">Amul SaaS Dev — where the business stands right now.</div>
+
+      <div class="stat-row">
+        <div class="stat-card"><div class="label">Open Tasks</div><div class="value">${openTasks.length}</div></div>
+        <div class="stat-card"><div class="label">Revenue</div><div class="value">${fmtMoney(income)}</div></div>
+        <div class="stat-card"><div class="label">Costs</div><div class="value">${fmtMoney(expense)}</div></div>
+        <div class="stat-card"><div class="label">Balance</div><div class="value">${balance<0?'-':''}${fmtMoney(Math.abs(balance))}</div></div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <div class="box">
+            <h3>Upcoming Tasks</h3>
+            ${upcomingTasks.length ? upcomingTasks.map(t=>`
+              <div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;display:flex;justify-content:space-between;gap:8px;">
+                <span>${escapeHtml(t.title)}</span>
+                <span class="mono" style="color:var(--text-faint);font-size:11px;white-space:nowrap;">${t.due?fmtDate(t.due):'no due date'}</span>
+              </div>`).join('') : '<div class="empty">No open tasks.</div>'}
+          </div>
+          <div class="box">
+            <h3>Active Alarms</h3>
+            ${activeAlarms.length ? activeAlarms.map(a=>`
+              <div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;display:flex;justify-content:space-between;">
+                <span>${escapeHtml(a.label)}</span>
+                <span class="mono" style="color:var(--text-faint);font-size:11px;">${a.repeat? a.time+' daily' : fmtDate(a.datetime.slice(0,10))+' '+a.datetime.slice(11,16)}</span>
+              </div>`).join('') : '<div class="empty">No alarms set.</div>'}
+          </div>
+        </div>
+        <div>
+          <div class="box">
+            <h3>Recent Build Log</h3>
+            ${recentLog.length ? recentLog.map(j=>`
+              <div style="padding:6px 0;border-bottom:1px solid var(--border);">
+                <div style="font-weight:600;font-size:13px;">${escapeHtml(j.title)}</div>
+                <div class="mono" style="font-size:10.5px;color:var(--text-faint);">${fmtDate(j.date)}</div>
+              </div>`).join('') : '<div class="empty">No entries yet.</div>'}
+          </div>
+          <div class="box">
+            <h3>Gallery</h3>
+            ${recentImgs.length ? `<div class="gallery-grid">${recentImgs.map(g=>`
+              <div class="gallery-tile" data-open-id="${g.id}">${state.galleryImages[g.id]?`<img src="${state.galleryImages[g.id]}">`:''}</div>
+            `).join('')}</div>` : '<div class="empty">No images yet.</div>'}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  /* ---------------- Tasks ---------------- */
+  const TASK_TYPES = ['Feature','Bug','Customer','Marketing','Infra','Admin'];
+  function renderTasks(){
+    const sorted = [...state.tasks].sort((a,b)=>{ if(a.done!==b.done) return a.done?1:-1; return (a.due||'9999').localeCompare(b.due||'9999'); });
+    return `
+      <h2 class="section-title">${icon('tasks')} Tasks <span class="n">${state.tasks.filter(t=>!t.done).length} open</span></h2>
+      <div class="section-sub">Product, growth, and ops work for the SaaS.</div>
+
+      <div class="box">
+        <h3>New Task</h3>
+        <form id="taskForm">
+          <div class="form-row">
+            <div class="field" style="flex:2;min-width:200px;">
+              <label>Task</label>
+              <input type="text" name="title" placeholder="e.g. Fix Stripe webhook retry bug" required>
+            </div>
+            <div class="field">
+              <label>Type</label>
+              <select name="type">${TASK_TYPES.map(t=>`<option value="${t}">${t}</option>`).join('')}</select>
+            </div>
+            <div class="field">
+              <label>Due date</label>
+              <input type="date" name="due">
+            </div>
+            <div class="field">
+              <label>Priority</label>
+              <select name="priority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select>
+            </div>
+          </div>
+          <button class="btn" type="submit">${icon('plus',14)} Add Task</button>
+        </form>
+      </div>
+
+      <div class="box">
+        ${sorted.length ? sorted.map(t=>`
+          <div class="task-item ${t.done?'done':''}" data-id="${t.id}">
+            <input type="checkbox" class="task-check" ${t.done?'checked':''}>
+            <div class="t-body">
+              <div class="t-title">${escapeHtml(t.title)}</div>
+              <div class="t-meta">
+                <span class="pill">${t.type||'Task'}</span>
+                <span class="pill ${t.priority}">${t.priority}</span>
+                ${t.due?`<span>due ${fmtDate(t.due)}</span>`:''}
+              </div>
+            </div>
+            <button class="btn ghost small task-del">${icon('trash',13)}</button>
+          </div>
+        `).join('') : '<div class="empty">No tasks yet.</div>'}
+      </div>
+    `;
+  }
+
+  /* ---------------- Ledger ---------------- */
+  const CATEGORY_SUGGESTIONS = ['MRR / Subscriptions','One-time Sale','Hosting (AWS/Vercel)','SaaS Tools','Contractors','Marketing / Ads','Domain & DNS','Support Tools','Refunds / Churn','Taxes','Payment Processing Fees'];
+  function renderLedger(){
+    const sorted = [...state.ledger].sort((a,b)=>b.date.localeCompare(a.date));
+    const income = state.ledger.filter(l=>l.type==='income').reduce((s,l)=>s+Number(l.amount),0);
+    const expense = state.ledger.filter(l=>l.type==='expense').reduce((s,l)=>s+Number(l.amount),0);
+    return `
+      <h2 class="section-title">${icon('ledger')} Ledger</h2>
+      <div class="section-sub">Revenue and costs for the SaaS.</div>
+
+      <div class="box">
+        <h3>New Entry</h3>
+        <form id="ledgerForm">
+          <div class="form-row">
+            <div class="field"><label>Date</label><input type="date" name="date" value="${todayISO()}" required></div>
+            <div class="field"><label>Type</label><select name="type"><option value="income">Income</option><option value="expense">Expense</option></select></div>
+            <div class="field" style="flex:1.4;">
+              <label>Category</label>
+              <input type="text" name="category" list="catList" placeholder="e.g. MRR / Subscriptions">
+              <datalist id="catList">${CATEGORY_SUGGESTIONS.map(c=>`<option value="${c}">`).join('')}</datalist>
+            </div>
+            <div class="field" style="flex:2;min-width:180px;"><label>Description</label><input type="text" name="description" placeholder="Short note"></div>
+            <div class="field" style="max-width:130px;"><label>Amount</label><input type="number" name="amount" step="0.01" min="0" placeholder="0.00" required></div>
+          </div>
+          <button class="btn" type="submit">${icon('plus',14)} Add Entry</button>
+        </form>
+      </div>
+
+      <div class="box" style="overflow-x:auto;">
+        <table class="ledger-table">
+          <thead><tr><th>Date</th><th>Category</th><th>Description</th><th style="text-align:right;">Amount</th><th></th></tr></thead>
+          <tbody>
+            ${sorted.length ? sorted.map(l=>`
+              <tr data-id="${l.id}">
+                <td class="mono">${fmtDate(l.date)}</td>
+                <td><span class="dot ${l.type}"></span>${escapeHtml(l.category||'—')}</td>
+                <td>${escapeHtml(l.description||'')}</td>
+                <td class="amt">${l.type==='expense'?'–':'+'}${fmtMoney(l.amount)}</td>
+                <td><button class="btn ghost small ledger-del">${icon('trash',13)}</button></td>
+              </tr>
+            `).join('') : `<tr><td colspan="5" class="empty">No ledger entries yet.</td></tr>`}
+            ${sorted.length ? `<tr class="total-row"><td colspan="3">Balance</td><td class="amt">${(income-expense)<0?'-':''}${fmtMoney(Math.abs(income-expense))}</td><td></td></tr>` : ''}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  /* ---------------- Build Log (journal) ---------------- */
+  const LOG_TAGS = ['Release','Decision','Idea','Meeting','Note'];
+  function renderJournal(){
+    const sorted = [...state.journal].sort((a,b)=>b.date.localeCompare(a.date));
+    return `
+      <h2 class="section-title">${icon('journal')} Build Log</h2>
+      <div class="section-sub">Product decisions, releases, and notes worth keeping.</div>
+
+      <div class="box">
+        <h3>New Entry</h3>
+        <form id="journalForm">
+          <div class="form-row">
+            <div class="field" style="max-width:150px;"><label>Date</label><input type="date" name="date" value="${todayISO()}" required></div>
+            <div class="field" style="max-width:150px;"><label>Tag</label><select name="tag">${LOG_TAGS.map(t=>`<option value="${t}">${t}</option>`).join('')}</select></div>
+            <div class="field" style="flex:2;min-width:200px;"><label>Title</label><input type="text" name="title" placeholder="e.g. Shipped v2.3 — usage-based billing" required></div>
+          </div>
+          <div class="form-row"><div class="field"><label>Notes</label><textarea name="content" placeholder="What happened, decided, or needs follow-up..."></textarea></div></div>
+          <button class="btn" type="submit">${icon('plus',14)} Add Entry</button>
+        </form>
+      </div>
+
+      <div class="box">
+        ${sorted.length ? sorted.map(j=>`
+          <div class="journal-entry" data-id="${j.id}">
+            <div class="j-head">
+              <div><span class="pill" style="margin-right:8px;">${j.tag||'Note'}</span><span class="j-title">${escapeHtml(j.title)}</span></div>
+              <div class="j-date mono">${fmtDate(j.date)}</div>
+            </div>
+            ${j.content ? `<div class="j-content">${escapeHtml(j.content)}</div>` : ''}
+            <div class="row-actions"><button class="btn ghost small journal-del">${icon('trash',13)} Delete</button></div>
+          </div>
+        `).join('') : '<div class="empty">No entries yet.</div>'}
+      </div>
+    `;
+  }
+
+  /* ---------------- Gallery ---------------- */
+  function renderGallery(){
+    const sorted = [...state.galleryIndex].sort((a,b)=>b.addedAt.localeCompare(a.addedAt));
+    return `
+      <h2 class="section-title">${icon('gallery')} Gallery</h2>
+      <div class="section-sub">Screenshots, whiteboards, workspace shots — personal tracking, stored permanently in the app.</div>
+
+      <div class="box">
+        <h3>Upload Image</h3>
+        <form id="galleryForm">
+          <div class="form-row">
+            <div class="field"><label>Image</label><input type="file" name="file" accept="image/*" required></div>
+            <div class="field" style="flex:2;"><label>Caption (optional)</label><input type="text" name="caption" placeholder="e.g. Dashboard redesign v1"></div>
+          </div>
+          <button class="btn" type="submit">${icon('upload',14)} Upload</button>
+        </form>
+      </div>
+
+      <div class="box">
+        ${sorted.length ? `<div class="gallery-grid">${sorted.map(g=>`
+          <div class="gallery-tile" data-open-id="${g.id}">
+            ${state.galleryImages[g.id] ? `<img src="${state.galleryImages[g.id]}">` : ''}
+            ${g.caption ? `<div class="cap">${escapeHtml(g.caption)}</div>` : ''}
+          </div>
+        `).join('')}</div>` : '<div class="empty">No images yet. Upload your first one above.</div>'}
+      </div>
+    `;
+  }
+
+  async function resizeImage(file, maxW=1000, quality=0.72){
+    return new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onerror = ()=>reject(new Error('read failed'));
+      reader.onload = ()=>{
+        const img = new Image();
+        img.onerror = ()=>reject(new Error('image decode failed'));
+        img.onload = ()=>{
+          const scale = Math.min(1, maxW / img.width);
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /* ---------------- Alarms ---------------- */
+  function renderAlarms(){
+    const sorted = [...state.alarms].sort((a,b)=> (a.repeat?a.time: a.datetime).localeCompare(b.repeat?b.time:b.datetime));
+    const notifSupported = 'Notification' in window;
+    return `
+      <h2 class="section-title">${icon('alarms')} Alarms</h2>
+      <div class="section-sub">In-app popups fire while this browser tab is open. Optional browser notifications require permission.</div>
+
+      <div class="box">
+        <h3>Notifications</h3>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <button class="btn ghost small" id="enableNotifBtn">${state.notificationsEnabled ? 'Notifications Enabled' : 'Enable Browser Notifications'}</button>
+          <button class="btn ghost small" id="testAlarmBtn">Test Alarm</button>
+        </div>
+        ${!notifSupported ? '<div class="empty" style="padding-top:10px;">Browser notifications are not available in this environment — in-app popups will still work.</div>' : ''}
+      </div>
+
+      <div class="box">
+        <h3>New Alarm</h3>
+        <form id="alarmForm">
+          <div class="form-row">
+            <div class="field" style="flex:2;min-width:180px;"><label>Label</label><input type="text" name="label" placeholder="e.g. Weekly investor update" required></div>
+            <div class="field"><label>Repeat daily?</label>
+              <select name="repeat" id="alarmRepeat"><option value="0">No — one time</option><option value="1">Yes — daily</option></select>
+            </div>
+          </div>
+          <div class="form-row" id="alarmTimeFields">
+            <div class="field" id="oneTimeField"><label>Date &amp; time</label><input type="datetime-local" name="datetime"></div>
+            <div class="field" id="dailyField" style="display:none;"><label>Time</label><input type="time" name="time"></div>
+          </div>
+          <button class="btn" type="submit">${icon('plus',14)} Add Alarm</button>
+        </form>
+      </div>
+
+      <div class="box">
+        ${sorted.length ? sorted.map(a=>`
+          <div class="alarm-item" data-id="${a.id}">
+            <div>
+              <div class="a-label">${escapeHtml(a.label)}</div>
+              <div class="a-meta">${a.repeat ? 'Daily · '+a.time : fmtDate(a.datetime.slice(0,10))+' · '+a.datetime.slice(11,16)}${a.enabled===false?' · disabled':''}</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn ghost small alarm-toggle">${a.enabled===false?'Enable':'Disable'}</button>
+              <button class="btn ghost small alarm-del">${icon('trash',13)}</button>
+            </div>
+          </div>
+        `).join('') : '<div class="empty">No alarms set yet.</div>'}
+      </div>
+    `;
+  }
+
+  function playBeep(){
+    try{
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type='sine'; o.frequency.value=880;
+      o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime+0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.5);
+      o.start(); o.stop(ctx.currentTime+0.55);
+      setTimeout(()=>{ try{ ctx.close(); }catch(e){} }, 700);
+    }catch(e){ /* audio unavailable, ignore */ }
+  }
+
+  function fireAlarm(alarmLike){
+    alarmQueue.push(alarmLike);
+    playBeep();
+    if(state.notificationsEnabled && 'Notification' in window && Notification.permission==='granted'){
+      try{ new Notification('Amul SaaS Dev — '+alarmLike.label, {body:'Alarm reminder'}); }catch(e){}
+    }
+    showNextAlarmModal();
+  }
+  function showNextAlarmModal(){
+    if(alarmQueue.length===0) return;
+    const a = alarmQueue[0];
+    $('#alarmModalBody').innerHTML = `
+      <div class="bell-wrap">${icon('alarms',34)}</div>
+      <h3>Alarm</h3>
+      <div class="a-title">${escapeHtml(a.label)}</div>
+      <div class="modal-actions">
+        <button class="btn" id="alarmDismiss">Dismiss</button>
+      </div>
+    `;
+    $('#alarmModal').classList.add('show');
+    $('#alarmDismiss').addEventListener('click', ()=>{
+      alarmQueue.shift();
+      $('#alarmModal').classList.remove('show');
+      setTimeout(showNextAlarmModal, 300);
+    });
+  }
+
+  async function checkAlarms(){
+    const nowDate = todayISO(); const nowTime = nowHM();
+    let changed = false;
+    for(const a of state.alarms){
+      if(a.enabled===false) continue;
+      if(a.repeat){
+        if(a.time===nowTime && a.lastFiredDate!==nowDate){
+          a.lastFiredDate = nowDate; changed = true;
+          fireAlarm(a);
+        }
+      } else {
+        const target = a.datetime; // YYYY-MM-DDTHH:MM
+        const nowStamp = nowDate+'T'+nowTime;
+        if(!a.fired && target===nowStamp){
+          a.fired = true; changed = true;
+          fireAlarm(a);
+        }
+      }
+    }
+    if(changed) await saveKey('amul-alarms', state.alarms);
+  }
+
+  /* ---------------- Export ---------------- */
+  function renderExport(){
+    return `
+      <h2 class="section-title">${icon('export')} Export</h2>
+      <div class="section-sub">Save a snapshot of the ops console as a PDF.</div>
+      <div class="box export-panel">
+        <p>Builds a clean printable version of your data and opens the browser's print dialog — choose <strong>"Save as PDF"</strong> as the destination.</p>
+        <div class="export-checks">
+          <label><input type="checkbox" id="expTasks" checked> Include tasks</label>
+          <label><input type="checkbox" id="expLedger" checked> Include ledger</label>
+          <label><input type="checkbox" id="expJournal" checked> Include build log</label>
+          <label><input type="checkbox" id="expGallery"> Include gallery images</label>
+        </div>
+        <button class="btn" id="doExport">${icon('export',14)} Generate PDF</button>
+      </div>
+    `;
+  }
+
+  function buildPrintReport(){
+    const incTasks = $('#expTasks').checked, incLedger = $('#expLedger').checked, incJournal = $('#expJournal').checked, incGallery = $('#expGallery').checked;
+    const income = state.ledger.filter(l=>l.type==='income').reduce((s,l)=>s+Number(l.amount),0);
+    const expense = state.ledger.filter(l=>l.type==='expense').reduce((s,l)=>s+Number(l.amount),0);
+
+    let html = `<h1>AMUL SAAS DEV</h1><div class="p-sub">Ops console snapshot — generated ${fmtDate(todayISO())}</div>`;
+
+    if(incTasks){
+      const sorted = [...state.tasks].sort((a,b)=>{ if(a.done!==b.done) return a.done?1:-1; return (a.due||'9999').localeCompare(b.due||'9999'); });
+      html += `<h2>Tasks</h2>`;
+      html += sorted.length ? sorted.map(t=>`<div class="p-task">${t.done?'[x]':'[ ]'} <strong>${escapeHtml(t.title)}</strong> — ${t.type||'Task'}, ${t.priority} priority${t.due?', due '+fmtDate(t.due):''}</div>`).join('') : '<div class="p-task">No tasks recorded.</div>';
+    }
+    if(incLedger){
+      const sorted = [...state.ledger].sort((a,b)=>a.date.localeCompare(b.date));
+      html += `<h2>Ledger</h2><table><thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th>Amount</th></tr></thead><tbody>`;
+      html += sorted.length ? sorted.map(l=>`<tr><td>${fmtDate(l.date)}</td><td>${l.type}</td><td>${escapeHtml(l.category||'—')}</td><td>${escapeHtml(l.description||'')}</td><td class="amt">${l.type==='expense'?'-':'+'}${fmtMoney(l.amount)}</td></tr>`).join('') : '<tr><td colspan="5">No entries recorded.</td></tr>';
+      html += `<tr class="totals"><td colspan="4">Revenue</td><td class="amt">${fmtMoney(income)}</td></tr>`;
+      html += `<tr class="totals"><td colspan="4">Costs</td><td class="amt">${fmtMoney(expense)}</td></tr>`;
+      html += `<tr class="totals"><td colspan="4">Balance</td><td class="amt">${fmtMoney(income-expense)}</td></tr></tbody></table>`;
+    }
+    if(incJournal){
+      const sorted = [...state.journal].sort((a,b)=>a.date.localeCompare(b.date));
+      html += `<h2>Build Log</h2>`;
+      html += sorted.length ? sorted.map(j=>`<div class="p-journal"><h3>[${j.tag||'Note'}] ${escapeHtml(j.title)}</h3><div class="p-jdate">${fmtDate(j.date)}</div>${j.content?`<p>${escapeHtml(j.content)}</p>`:''}</div>`).join('') : '<div class="p-journal">No entries recorded.</div>';
+    }
+    if(incGallery){
+      const sorted = [...state.galleryIndex].sort((a,b)=>a.addedAt.localeCompare(b.addedAt));
+      html += `<h2>Gallery</h2>`;
+      html += sorted.length ? `<div class="p-gallery">${sorted.map(g=>`<div><img src="${state.galleryImages[g.id]||''}"><div class="cap">${escapeHtml(g.caption||'')}</div></div>`).join('')}</div>` : '<div class="p-task">No images recorded.</div>';
+    }
+    $('#print-report').innerHTML = html;
+  }
+
+  /* ---------------- Events ---------------- */
+  function bindViewEvents(){
+    if(activeTab==='tasks'){
+      $('#taskForm').addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        const f = new FormData(e.target);
+        state.tasks.push({ id:uid(), title:f.get('title').trim(), type:f.get('type'), due:f.get('due')||'', priority:f.get('priority'), done:false, createdAt:todayISO() });
+        await saveKey('amul-tasks', state.tasks); toast('Task added'); render();
+      });
+      $$('.task-check').forEach(cb=> cb.addEventListener('change', async (e)=>{
+        const id = e.target.closest('.task-item').dataset.id;
+        const t = state.tasks.find(x=>x.id===id);
+        if(t){ t.done = e.target.checked; await saveKey('amul-tasks', state.tasks); render(); }
+      }));
+      $$('.task-del').forEach(btn=> btn.addEventListener('click', async (e)=>{
+        const id = e.target.closest('.task-item').dataset.id;
+        state.tasks = state.tasks.filter(x=>x.id!==id);
+        await saveKey('amul-tasks', state.tasks); toast('Task deleted'); render();
+      }));
+    }
+
+    if(activeTab==='ledger'){
+      $('#ledgerForm').addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        const f = new FormData(e.target);
+        const amt = parseFloat(f.get('amount'));
+        if(isNaN(amt) || amt<0){ toast('Enter a valid amount'); return; }
+        state.ledger.push({ id:uid(), date:f.get('date'), type:f.get('type'), category:f.get('category').trim(), description:f.get('description').trim(), amount:amt });
+        await saveKey('amul-ledger', state.ledger); toast('Entry added'); render();
+      });
+      $$('.ledger-del').forEach(btn=> btn.addEventListener('click', async (e)=>{
+        const id = e.target.closest('tr').dataset.id;
+        state.ledger = state.ledger.filter(x=>x.id!==id);
+        await saveKey('amul-ledger', state.ledger); toast('Entry deleted'); render();
+      }));
+    }
+
+    if(activeTab==='journal'){
+      $('#journalForm').addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        const f = new FormData(e.target);
+        state.journal.push({ id:uid(), date:f.get('date'), tag:f.get('tag'), title:f.get('title').trim(), content:f.get('content').trim() });
+        await saveKey('amul-journal', state.journal); toast('Logged'); render();
+      });
+      $$('.journal-del').forEach(btn=> btn.addEventListener('click', async (e)=>{
+        const id = e.target.closest('.journal-entry').dataset.id;
+        state.journal = state.journal.filter(x=>x.id!==id);
+        await saveKey('amul-journal', state.journal); toast('Entry deleted'); render();
+      }));
+    }
+
+    if(activeTab==='gallery'){
+      $('#galleryForm').addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        const f = new FormData(e.target);
+        const file = f.get('file');
+        if(!file || !file.size){ toast('Choose an image first'); return; }
+        try{
+          const dataUrl = await resizeImage(file);
+          if(dataUrl.length > 4500000){ toast('Image too large even after compression'); return; }
+          const id = uid();
+          const entry = {id, caption:(f.get('caption')||'').trim(), date:todayISO(), addedAt:new Date().toISOString()};
+          state.galleryIndex.push(entry);
+          state.galleryImages[id] = dataUrl;
+          await saveKey('amul-gallery-img-'+id, dataUrl);
+          await saveKey('amul-gallery-index', state.galleryIndex);
+          toast('Image saved'); render();
+        }catch(err){ toast('Could not process image'); }
+      });
+      $$('.gallery-tile').forEach(tile=> tile.addEventListener('click', ()=> openLightbox(tile.dataset.openId)) );
+    }
+
+    if(activeTab==='alarms'){
+      $('#alarmRepeat').addEventListener('change', (e)=>{
+        const isDaily = e.target.value==='1';
+        $('#dailyField').style.display = isDaily?'flex':'none';
+        $('#oneTimeField').style.display = isDaily?'none':'flex';
+      });
+      $('#alarmForm').addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        const f = new FormData(e.target);
+        const repeat = f.get('repeat')==='1';
+        if(repeat && !f.get('time')){ toast('Set a time for the daily alarm'); return; }
+        if(!repeat && !f.get('datetime')){ toast('Set a date and time'); return; }
+        const alarm = { id:uid(), label:f.get('label').trim(), repeat, enabled:true };
+        if(repeat){ alarm.time = f.get('time'); alarm.lastFiredDate=''; }
+        else { alarm.datetime = f.get('datetime').slice(0,16); alarm.fired=false; }
+        state.alarms.push(alarm);
+        await saveKey('amul-alarms', state.alarms); toast('Alarm set'); render();
+      });
+      $$('.alarm-del').forEach(btn=> btn.addEventListener('click', async (e)=>{
+        const id = e.target.closest('.alarm-item').dataset.id;
+        state.alarms = state.alarms.filter(x=>x.id!==id);
+        await saveKey('amul-alarms', state.alarms); toast('Alarm removed'); render();
+      }));
+      $$('.alarm-toggle').forEach(btn=> btn.addEventListener('click', async (e)=>{
+        const id = e.target.closest('.alarm-item').dataset.id;
+        const a = state.alarms.find(x=>x.id===id);
+        if(a){ a.enabled = a.enabled===false ? true : false; await saveKey('amul-alarms', state.alarms); render(); }
+      }));
+      $('#enableNotifBtn').addEventListener('click', async ()=>{
+        if(!('Notification' in window)){ toast('Notifications not supported here — popups will still work'); return; }
+        try{
+          const perm = await Notification.requestPermission();
+          state.notificationsEnabled = perm==='granted';
+          await saveSettings();
+          toast(state.notificationsEnabled ? 'Notifications enabled' : 'Permission not granted');
+          render();
+        }catch(err){ toast('Could not request permission'); }
+      });
+      $('#testAlarmBtn').addEventListener('click', ()=>{ fireAlarm({label:'Test alarm — this is what it looks like'}); });
+    }
+
+    if(activeTab==='export'){
+      $('#doExport').addEventListener('click', ()=>{ buildPrintReport(); setTimeout(()=>window.print(), 50); });
+    }
+  }
+
+  function openLightbox(id){
+    const g = state.galleryIndex.find(x=>x.id===id);
+    if(!g) return;
+    $('#lightboxModal').innerHTML = `
+      <button class="modal-close" id="lightboxClose">✕</button>
+      <img src="${state.galleryImages[id]||''}">
+      ${g.caption?`<div style="font-size:13px;color:var(--text-soft);margin-bottom:8px;">${escapeHtml(g.caption)}</div>`:''}
+      <div class="mono" style="font-size:11px;color:var(--text-faint);margin-bottom:12px;">${fmtDate(g.date)}</div>
+      <button class="btn ghost small" id="lightboxDel">${icon('trash',13)} Delete Image</button>
+    `;
+    $('#lightbox').classList.add('show');
+    $('#lightboxClose').addEventListener('click', closeLightbox);
+    $('#lightboxDel').addEventListener('click', async ()=>{
+      state.galleryIndex = state.galleryIndex.filter(x=>x.id!==id);
+      delete state.galleryImages[id];
+      try{ await window.storage.delete('amul-gallery-img-'+id, false); }catch(e){}
+      await saveKey('amul-gallery-index', state.galleryIndex);
+      closeLightbox(); toast('Image deleted'); render();
+    });
+  }
+  function closeLightbox(){ $('#lightbox').classList.remove('show'); }
+  $('#lightbox').addEventListener('click', (e)=>{ if(e.target.id==='lightbox') closeLightbox(); });
+
+  /* ---------------- Global bindings ---------------- */
+  buildNav();
+  setTab('dashboard');
+
+  $('#tagline').addEventListener('change', async (e)=>{
+    state.tagline = e.target.value.trim() || 'internal ops console';
+    e.target.value = state.tagline;
+    await saveSettings(); toast('Saved');
+  });
+  $('#themeToggle').addEventListener('click', toggleTheme);
+  $('#themeToggleMobile').addEventListener('click', toggleTheme);
+
+  /* ---------------- Init ---------------- */
+  (async function init(){
+    await loadAll();
+    render();
+    checkAlarms();
+    setInterval(checkAlarms, 20000);
+  })();
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', ()=>{
+      navigator.serviceWorker.register('service-worker.js').catch(()=>{ /* offline caching unavailable, app still works online */ });
+    });
+  }
+
+})();
+</script>
+</body>
+</html>
